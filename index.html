@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Per Diem – Menu Platform Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #f5a623;
+    --accent2: #e8522a;
+    --text: #f0ece4;
+    --text-muted: #7a7672;
+    --text-dim: #4a4642;
+    --radius: 16px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* DEMO BADGE */
+  .demo-badge {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 6px 12px;
+    border-radius: 20px;
+    z-index: 999;
+    text-transform: uppercase;
+  }
+
+  /* HEADER */
+  header {
+    padding: 20px 24px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(20px);
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-style: italic;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .location-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .location-selector:hover { border-color: var(--accent); }
+
+  .location-dot {
+    width: 8px; height: 8px;
+    background: #4ade80;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.3); }
+  }
+
+  /* SEARCH BAR */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 16px 11px 42px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text-dim); }
+
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 16px;
+  }
+
+  /* CATEGORY TABS */
+  .category-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 16px;
+    scrollbar-width: none;
+  }
+
+  .category-tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 8px 18px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .tab:hover { color: var(--text); border-color: var(--text-muted); }
+
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+
+  /* MAIN CONTENT */
+  main { padding: 24px 16px; max-width: 480px; margin: 0 auto; }
+
+  /* LOCATION DROPDOWN MODAL */
+  .location-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: flex-end;
+    backdrop-filter: blur(4px);
+  }
+
+  .location-modal.open { display: flex; }
+
+  .location-sheet {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 24px;
+    width: 100%;
+    border-top: 1px solid var(--border);
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .sheet-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    margin-bottom: 16px;
+  }
+
+  .location-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .location-item:hover { background: var(--surface2); }
+  .location-item.selected { border-color: var(--accent); background: rgba(245,166,35,0.08); }
+
+  .location-icon {
+    width: 40px; height: 40px;
+    background: var(--surface2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .location-info h4 { font-size: 14px; font-weight: 600; }
+  .location-info p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .location-badge {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: rgba(74,222,128,0.15);
+    color: #4ade80;
+    font-weight: 500;
+  }
+
+  /* CATEGORY SECTION */
+  .category-section { margin-bottom: 32px; }
+
+  .category-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .category-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-style: italic;
+  }
+
+  .category-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* MENU ITEM CARD */
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: pointer;
+  }
+
+  .item-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--text-dim);
+  }
+
+  .item-card:active { transform: translateY(0); }
+
+  .item-card-inner {
+    display: flex;
+    gap: 0;
+  }
+
+  .item-content {
+    flex: 1;
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .item-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  .item-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .item-desc.expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+
+  .read-more {
+    font-size: 12px;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 500;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+
+  .item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+
+  .item-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .item-variations {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .variation-pill {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .add-btn {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #000;
+    font-weight: 300;
+    transition: transform 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .add-btn:hover { transform: scale(1.1); background: #ffb83d; }
+
+  .item-image {
+    width: 100px;
+    min-height: 100px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .item-image-placeholder {
+    width: 100px;
+    min-height: 100px;
+    background: var(--surface2);
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    opacity: 0.4;
+  }
+
+  /* SKELETON LOADER */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 8px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .skeleton-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 12px;
+  }
+
+  /* ERROR STATE */
+  .error-state {
+    text-align: center;
+    padding: 48px 24px;
+    display: none;
+  }
+
+  .error-state.visible { display: block; }
+
+  .error-icon { font-size: 40px; margin-bottom: 12px; }
+  .error-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .error-msg { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+  .retry-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .retry-btn:hover { opacity: 0.85; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    display: none;
+  }
+
+  .empty-state.visible { display: block; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .empty-msg { font-size: 13px; color: var(--text-muted); }
+
+  /* TECH STACK BANNER */
+  .tech-banner {
+    background: linear-gradient(135deg, rgba(245,166,35,0.1), rgba(232,82,42,0.1));
+    border: 1px solid rgba(245,166,35,0.25);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .tech-banner-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .tech-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tech-pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* HIGHLIGHT TAG */
+  mark {
+    background: rgba(245,166,35,0.3);
+    color: var(--text);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 500;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* SECTION FADE IN */
+  .fade-in {
+    animation: fadeIn 0.4s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(10px); }
+  }
+
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.1s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.2s; }
+
+  @media (max-width: 375px) {
+    .item-image, .item-image-placeholder { width: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-badge">🔥 Live Demo</div>
+
+<!-- LOCATION MODAL -->
+<div class="location-modal" id="locationModal" onclick="closeModal(event)">
+  <div class="location-sheet">
+    <div class="sheet-handle"></div>
+    <h2 class="sheet-title">Choose Location</h2>
+    <div id="locationList"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-top">
+    <div class="logo">Per Diem</div>
+    <div class="location-selector" onclick="openModal()">
+      <div class="location-dot"></div>
+      <span id="selectedLocationName">Brooklyn HQ</span>
+      <span style="color:var(--text-dim);font-size:10px">▼</span>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" type="text" placeholder="Search menu items..." id="searchInput" oninput="handleSearch(this.value)">
+  </div>
+  <div class="category-tabs" id="categoryTabs"></div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- TECH STACK BANNER -->
+  <div class="tech-banner fade-in">
+    <div class="tech-banner-title">Built With – Production Stack</div>
+    <div class="tech-pills">
+      <span class="tech-pill">Next.js 14</span>
+      <span class="tech-pill">Node.js</span>
+      <span class="tech-pill">TypeScript</span>
+      <span class="tech-pill">React</span>
+      <span class="tech-pill">Square API</span>
+      <span class="tech-pill">Redis Cache</span>
+      <span class="tech-pill">PostgreSQL</span>
+      <span class="tech-pill">Docker</span>
+      <span class="tech-pill">REST Proxy</span>
+      <span class="tech-pill">Webhooks</span>
+    </div>
+  </div>
+
+  <!-- ERROR STATE -->
+  <div class="error-state" id="errorState">
+    <div class="error-icon">⚠️</div>
+    <div class="error-title">Could not load menu</div>
+    <div class="error-msg">The Square API didn't respond. Check your connection.</div>
+    <button class="retry-btn" onclick="loadMenu()">Try Again</button>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🍽️</div>
+    <div class="empty-title">No items found</div>
+    <div class="empty-msg">Try a different search or category</div>
+  </div>
+
+  <!-- MENU CONTENT -->
+  <div id="menuContent"></div>
+
+</main>
+
+<script>
+const LOCATIONS = [
+  { id: "loc_1", name: "Brooklyn HQ", address: "120 Atlantic Ave, Brooklyn, NY", timezone: "America/New_York", status: "ACTIVE" },
+  { id: "loc_2", name: "Manhattan Midtown", address: "45 W 45th St, New York, NY", timezone: "America/New_York", status: "ACTIVE" },
+  { id: "loc_3", name: "Williamsburg", address: "234 Bedford Ave, Brooklyn, NY", timezone: "America/New_York", status: "ACTIVE" },
+];
+
+const MENU_DATA = {
+  loc_1: {
+    "Breakfast": [
+      { id: "i1", name: "Avocado Toast", description: "Sourdough bread with smashed avocado, cherry tomatoes, microgreens, and everything bagel seasoning. A classic done right.", category: "Breakfast", image_url: null, emoji: "🥑", variations: [{ name: "Regular", price: 1250 }, { name: "Add Egg", price: 1450 }] },
+      { id: "i2", name: "Acai Bowl", description: "Frozen acai blended with banana and topped with granola, fresh berries, honey drizzle, and coconut flakes.", category: "Breakfast", image_url: null, emoji: "🫐", variations: [{ name: "Small", price: 1000 }, { name: "Large", price: 1400 }] },
+      { id: "i3", name: "Eggs Benedict", description: "Two poached eggs on English muffin with Canadian bacon and house hollandaise. Served with roasted potatoes.", category: "Breakfast", image_url: null, emoji: "🍳", variations: [{ name: "Classic", price: 1600 }] },
+    ],
+    "Sandwiches": [
+      { id: "i4", name: "The Brooklyn Club", description: "Triple-decker with smoked turkey, bacon, swiss cheese, lettuce, tomato, and house aioli on toasted sourdough.", category: "Sandwiches", image_url: null, emoji: "🥪", variations: [{ name: "Half", price: 900 }, { name: "Full", price: 1600 }] },
+      { id: "i5", name: "Spicy Chicken Melt", description: "Crispy fried chicken breast with pepper jack, pickled jalapeños, slaw, and sriracha mayo on brioche.", category: "Sandwiches", image_url: null, emoji: "🍗", variations: [{ name: "Regular", price: 1550 }] },
+      { id: "i6", name: "Caprese Panini", description: "Fresh mozzarella, heirloom tomatoes, basil pesto, and balsamic glaze pressed on ciabatta.", category: "Sandwiches", image_url: null, emoji: "🧀", variations: [{ name: "Regular", price: 1350 }] },
+    ],
+    "Drinks": [
+      { id: "i7", name: "Cold Brew Coffee", description: "Slow-steeped 18 hours for a smooth, low-acid finish. Available straight or with oat milk.", category: "Drinks", image_url: null, emoji: "☕", variations: [{ name: "12oz", price: 500 }, { name: "16oz", price: 650 }] },
+      { id: "i8", name: "Mango Lassi", description: "Thick, creamy blend of ripe Alphonso mangoes, yogurt, cardamom, and a pinch of saffron.", category: "Drinks", image_url: null, emoji: "🥭", variations: [{ name: "Regular", price: 750 }] },
+    ],
+    "Desserts": [
+      { id: "i9", name: "Warm Brownie Sundae", description: "Fudgy dark chocolate brownie fresh from the oven, topped with vanilla bean ice cream and hot fudge.", category: "Desserts", image_url: null, emoji: "🍫", variations: [{ name: "Regular", price: 950 }, { name: "Add Scoop", price: 1150 }] },
+      { id: "i10", name: "NY Cheesecake", description: "Classic New York style, dense and creamy with a graham cracker crust. Served with berry compote.", category: "Desserts", image_url: null, emoji: "🍰", variations: [{ name: "Slice", price: 850 }] },
+    ],
+  },
+  loc_2: {
+    "Salads": [
+      { id: "i11", name: "Kale Caesar", description: "Massaged kale with house Caesar dressing, parmesan crisps, anchovies, and sourdough croutons.", category: "Salads", image_url: null, emoji: "🥗", variations: [{ name: "Regular", price: 1400 }, { name: "Add Chicken", price: 1800 }] },
+      { id: "i12", name: "Harvest Bowl", description: "Quinoa, roasted sweet potato, chickpeas, kale, dried cranberries, pumpkin seeds, and tahini dressing.", category: "Salads", image_url: null, emoji: "🌾", variations: [{ name: "Regular", price: 1550 }] },
+    ],
+    "Mains": [
+      { id: "i13", name: "Grilled Salmon", description: "Atlantic salmon fillet with lemon butter, capers, dill, served over wild rice and seasonal vegetables.", category: "Mains", image_url: null, emoji: "🐟", variations: [{ name: "Regular", price: 2400 }] },
+      { id: "i14", name: "Mushroom Risotto", description: "Arborio rice slow-cooked with mixed wild mushrooms, white wine, parmesan, and truffle oil. Vegetarian.", category: "Mains", image_url: null, emoji: "🍄", variations: [{ name: "Regular", price: 1900 }] },
+    ],
+    "Drinks": [
+      { id: "i15", name: "Matcha Latte", description: "Ceremonial grade Japanese matcha whisked with steamed oat milk and a touch of vanilla.", category: "Drinks", image_url: null, emoji: "🍵", variations: [{ name: "Hot", price: 600 }, { name: "Iced", price: 650 }] },
+    ],
+  },
+  loc_3: {
+    "Tacos": [
+      { id: "i16", name: "Brisket Taco", description: "12-hour smoked brisket with pickled red onion, cotija cheese, salsa verde on corn tortillas.", category: "Tacos", image_url: null, emoji: "🌮", variations: [{ name: "2 tacos", price: 1400 }, { name: "3 tacos", price: 1900 }] },
+      { id: "i17", name: "Cauliflower Taco", description: "Roasted cauliflower with chipotle crema, fresh pico, avocado, and pickled jalapeños. Vegan.", category: "Tacos", image_url: null, emoji: "🌯", variations: [{ name: "2 tacos", price: 1200 }, { name: "3 tacos", price: 1700 }] },
+    ],
+    "Drinks": [
+      { id: "i18", name: "Hibiscus Agua Fresca", description: "Refreshing house-made hibiscus flower agua fresca with lime and a hint of ginger. Zero sugar.", category: "Drinks", image_url: null, emoji: "🌺", variations: [{ name: "16oz", price: 450 }] },
+    ],
+  }
+};
+
+let selectedLocation = LOCATIONS[0];
+let activeCategory = "all";
+let searchQuery = "";
+let expandedItems = new Set();
+
+function formatPrice(cents) {
+  return "$" + (cents / 100).toFixed(2);
+}
+
+function openModal() {
+  document.getElementById("locationModal").classList.add("open");
+  renderLocationList();
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById("locationModal")) {
+    document.getElementById("locationModal").classList.remove("open");
+  }
+}
+
+function renderLocationList() {
+  const list = document.getElementById("locationList");
+  list.innerHTML = LOCATIONS.map(loc => `
+    <div class="location-item ${loc.id === selectedLocation.id ? 'selected' : ''}" onclick="selectLocation('${loc.id}')">
+      <div class="location-icon">📍</div>
+      <div class="location-info">
+        <h4>${loc.name}</h4>
+        <p>${loc.address}</p>
+      </div>
+      ${loc.id === selectedLocation.id ? '<span class="location-badge">Active</span>' : ''}
+    </div>
+  `).join('');
+}
+
+function selectLocation(id) {
+  selectedLocation = LOCATIONS.find(l => l.id === id);
+  localStorage.setItem("perdiem_location", id);
+  document.getElementById("selectedLocationName").textContent = selectedLocation.name;
+  document.getElementById("locationModal").classList.remove("open");
+  activeCategory = "all";
+  searchQuery = "";
+  document.getElementById("searchInput").value = "";
+  loadMenu();
+  showToast("📍 " + selectedLocation.name);
+}
+
+function getCategories() {
+  const data = MENU_DATA[selectedLocation.id] || {};
+  return Object.keys(data);
+}
+
+function renderTabs() {
+  const cats = getCategories();
+  const tabs = document.getElementById("categoryTabs");
+  tabs.innerHTML = `<div class="tab ${activeCategory === 'all' ? 'active' : ''}" onclick="setCategory('all')">All</div>` +
+    cats.map(cat => `<div class="tab ${activeCategory === cat ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</div>`).join('');
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  renderTabs();
+  renderMenu();
+}
+
+function handleSearch(val) {
+  searchQuery = val.toLowerCase();
+  renderMenu();
+}
+
+function highlightText(text, query) {
+  if (!query) return text;
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return text.replace(re, '<mark>$1</mark>');
+}
+
+function loadMenu() {
+  // Show skeletons
+  const content = document.getElementById("menuContent");
+  content.innerHTML = [1,2,3].map(() => `
+    <div class="skeleton-card">
+      <div style="flex:1">
+        <div class="skeleton" style="height:16px;width:60%;margin-bottom:8px"></div>
+        <div class="skeleton" style="height:12px;width:90%;margin-bottom:6px"></div>
+        <div class="skeleton" style="height:12px;width:70%"></div>
+      </div>
+      <div class="skeleton" style="width:100px;min-height:100px;border-radius:8px"></div>
+    </div>
+  `).join('');
+
+  renderTabs();
+
+  setTimeout(() => {
+    renderMenu();
+  }, 800);
+}
+
+function renderMenu() {
+  const data = MENU_DATA[selectedLocation.id] || {};
+  const content = document.getElementById("menuContent");
+  const errorState = document.getElementById("errorState");
+  const emptyState = document.getElementById("emptyState");
+
+  errorState.classList.remove("visible");
+  emptyState.classList.remove("visible");
+
+  let cats = activeCategory === "all" ? Object.keys(data) : [activeCategory];
+  let hasAny = false;
+  let html = "";
+
+  cats.forEach((cat, ci) => {
+    const items = (data[cat] || []).filter(item => {
+      if (!searchQuery) return true;
+      return item.name.toLowerCase().includes(searchQuery) || item.description.toLowerCase().includes(searchQuery);
+    });
+
+    if (items.length === 0) return;
+    hasAny = true;
+
+    html += `<div class="category-section fade-in stagger-${Math.min(ci+1,4)}" id="cat-${cat}">
+      <div class="category-header">
+        <h2 class="category-title">${cat}</h2>
+        <span class="category-count">${items.length} items</span>
+      </div>`;
+
+    items.forEach(item => {
+      const isExp = expandedItems.has(item.id);
+      const longDesc = item.description.length > 90;
+      const priceDisplay = item.variations.length === 1
+        ? formatPrice(item.variations[0].price)
+        : item.variations.map(v => `${v.name} ${formatPrice(v.price)}`).join(' · ');
+
+      html += `
+        <div class="item-card" onclick="toggleExpand('${item.id}')">
+          <div class="item-card-inner">
+            <div class="item-content">
+              <div class="item-name">${highlightText(item.name, searchQuery)}</div>
+              <div class="item-desc ${isExp ? 'expanded' : ''}" id="desc-${item.id}">${highlightText(item.description, searchQuery)}</div>
+              ${longDesc ? `<button class="read-more" onclick="event.stopPropagation();toggleExpand('${item.id}')">${isExp ? 'Show less' : 'Read more'}</button>` : ''}
+              ${item.variations.length > 1 ? `
+                <div class="item-variations">
+                  ${item.variations.map(v => `<span class="variation-pill">${v.name} ${formatPrice(v.price)}</span>`).join('')}
+                </div>
+              ` : ''}
+              <div class="item-footer">
+                <div class="item-price">${item.variations.length === 1 ? formatPrice(item.variations[0].price) : 'From ' + formatPrice(item.variations[0].price)}</div>
+                <button class="add-btn" onclick="event.stopPropagation();addItem('${item.name}')">+</button>
+              </div>
+            </div>
+            <div class="item-image-placeholder">${item.emoji}</div>
+          </div>
+        </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  if (!hasAny) {
+    emptyState.classList.add("visible");
+    content.innerHTML = "";
+  } else {
+    content.innerHTML = html;
+  }
+}
+
+function toggleExpand(id) {
+  if (expandedItems.has(id)) {
+    expandedItems.delete(id);
+  } else {
+    expandedItems.add(id);
+  }
+  renderMenu();
+}
+
+function addItem(name) {
+  showToast("✓ " + name + " added");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// Init
+const saved = localStorage.getItem("perdiem_location");
+if (saved) {
+  const loc = LOCATIONS.find(l => l.id === saved);
+  if (loc) {
+    selectedLocation = loc;
+    document.getElementById("selectedLocationName").textContent = loc.name;
+  }
+}
+
+loadMenu();
+</script>
+</body>
+</html>
